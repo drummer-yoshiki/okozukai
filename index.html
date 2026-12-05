@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>おこづかいノート</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="shell">
+        <header class="header">
+            <div><p class="eyebrow">FAMILY MONEY TRACKER</p><h1>おこづかいノート <span>✿</span></h1><p class="subtitle">毎日のお手伝いを、少しずつ記録しよう。</p></div>
+            <div class="header-actions"><button id="refresh" class="button secondary" type="button" hidden>↻ 最新を読み込む</button><button id="settings-toggle" class="button secondary" type="button">⚙ 接続設定</button></div>
+        </header>
+
+        <section id="settings" class="settings card" aria-labelledby="settings-title">
+            <h2 id="settings-title">GitHubに接続する</h2>
+            <p>共有用の<strong>非公開リポジトリ</strong>とアクセストークンを、使う端末ごとに設定してください。</p>
+            <form id="settings-form">
+                <label>リポジトリ <span>（例：username/allowance-data）</span><input id="repository" required autocomplete="off" placeholder="username/allowance-data"></label>
+                <label>Fine-grained personal access token<input id="token" type="password" required autocomplete="off" placeholder="github_pat_..."></label>
+                <div class="form-actions"><button class="button primary" type="submit">接続して読み込む</button><button id="disconnect" class="button text" type="button" hidden>この端末の接続情報を削除</button></div>
+            </form>
+            <p class="hint">トークンはこのブラウザに保存されます。共有端末では使用後に削除してください。設定方法は README を参照してください。</p>
+        </section>
+
+        <div id="status" class="status" role="status" aria-live="polite">接続設定を入力してください。</div>
+        <section id="app" hidden>
+            <div class="month-heading"><div><p class="eyebrow">MONTHLY RECORD</p><h2>月ごとの記録</h2></div><button id="next-month" class="button primary" type="button">＋ 次月タブ生成</button></div>
+            <div id="months" class="month-tabs" aria-label="月を選択"></div>
+            <div id="people" class="person-tabs" aria-label="子どもを選択"></div>
+            <div id="dashboard"></div>
+        </section>
+        <footer>小さな頑張りを、ひとつずつ。<span>✦</span></footer>
+    </main>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
