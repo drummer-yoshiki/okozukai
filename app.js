@@ -17,6 +17,7 @@ let revision = 0;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const money = value => `${value.toLocaleString("ja-JP")}円`;
 const monthLabel = month => `${Number(month.slice(0, 4))}年 ${Number(month.slice(5))}月`;
+const lastDoneLabel = timestamp => timestamp ? new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp)) : "記録なし";
 
 function message(text, isError = false) {
     status.textContent = text;
@@ -49,7 +50,7 @@ function render() {
                 <div class="chore-row" data-id="${escape(chore.id)}">
                     <label class="chore-name"><span>お手伝いの内容</span><input type="text" maxlength="100" data-chore-field="name" value="${escape(chore.name)}" aria-label="お手伝いの内容"></label>
                     <label class="chore-price"><span>1回あたり</span><span class="inline-input"><input type="number" min="0" max="${MAX_VALUE}" step="1" data-chore-field="price" value="${chore.price}" aria-label="${escape(chore.name)}の1回あたりの金額"> 円</span></label>
-                    <div class="chore-count"><span>今月の回数</span><div class="counter"><button type="button" data-delta="-1" aria-label="${escape(chore.name)}の回数を減らす" ${chore.count === 0 ? "disabled" : ""}>－</button><strong>${chore.count}</strong><button type="button" data-delta="1" aria-label="${escape(chore.name)}の回数を増やす" ${chore.count === MAX_VALUE ? "disabled" : ""}>＋</button></div></div>
+                    <div class="chore-count"><span>今月の回数</span><div class="counter"><button type="button" data-delta="-1" aria-label="${escape(chore.name)}の回数を減らす" ${chore.count === 0 ? "disabled" : ""}>－</button><strong>${chore.count}</strong><button type="button" data-delta="1" aria-label="${escape(chore.name)}の回数を増やす" ${chore.count === MAX_VALUE ? "disabled" : ""}>＋</button></div><small class="chore-last-record">最終記録：${escape(lastDoneLabel(chore.lastDoneAt))}</small></div>
                 </div><div class="chore-subtotal"><span>小計</span><strong>${money(chore.price * chore.count)}</strong></div>
                 <button type="button" class="remove" data-remove aria-label="${escape(chore.name)}を削除">×</button>
             </div>`).join("") : `<div class="empty">まだお手伝い項目がありません。<br>「項目を追加」から登録できます。</div>`}</div>
@@ -175,13 +176,14 @@ $("#dashboard").addEventListener("click", event => {
     if (!button || busy) return;
     const common = { month: selectedMonth, person: selectedPerson };
     if (button.id === "add-chore") {
-        update({ ...common, type: "add", chore: { id: crypto.randomUUID(), name: "新しいお手伝い", price: 0, count: 0 } });
+        update({ ...common, type: "add", chore: { id: crypto.randomUUID(), name: "新しいお手伝い", price: 0, count: 0, lastDoneAt: null } });
     } else {
         const id = button.closest("[data-id]")?.dataset.id;
         const chore = data.months[selectedMonth][selectedPerson].chores.find(item => item.id === id);
         if (!chore) return;
         if (button.hasAttribute("data-delta")) {
-            update({ ...common, type: "count", id, delta: Number(button.dataset.delta) });
+            const delta = Number(button.dataset.delta);
+            update({ ...common, type: "count", id, delta, ...(delta > 0 ? { timestamp: new Date().toISOString() } : {}) });
         } else if (button.hasAttribute("data-remove") && confirm(`「${chore.name}」を削除しますか？`)) {
             update({ ...common, type: "remove", id, expected: { ...chore } });
         }

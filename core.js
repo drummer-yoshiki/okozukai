@@ -31,6 +31,7 @@ export function validateData(data) {
             const ids = new Set();
             for (const chore of person.chores) {
                 if (!chore || typeof chore.id !== "string" || !chore.id || ids.has(chore.id) || typeof chore.name !== "string" || !chore.name.trim() || chore.name.length > 100 || !validNumber(chore.price) || !validNumber(chore.count)) throw new Error("お手伝いのデータが不正です。");
+                if (chore.lastDoneAt !== undefined && chore.lastDoneAt !== null && (typeof chore.lastDoneAt !== "string" || !Number.isFinite(Date.parse(chore.lastDoneAt)))) throw new Error("お手伝いの記録日時が不正です。");
                 ids.add(chore.id);
             }
             if (!Number.isSafeInteger(total(person))) throw new Error("合計金額が大きすぎます。");
@@ -52,7 +53,7 @@ export function applyOperation(data, operation) {
         if (latest !== month || nextMonth(latest) !== operation.target) throw new Error("月が他の端末で変更されました。再読み込みしてください。");
         data.months[operation.target] = Object.fromEntries(PEOPLE.map(person => {
             const previous = data.months[latest][person];
-            return [person, { base: previous.base, extra: 0, chores: previous.chores.map(chore => ({ ...chore, count: 0 })) }];
+            return [person, { base: previous.base, extra: 0, chores: previous.chores.map(chore => ({ ...chore, count: 0, lastDoneAt: null })) }];
         }));
     } else {
         const person = data.months[month]?.[name];
@@ -69,7 +70,8 @@ export function applyOperation(data, operation) {
             const chore = person.chores[index];
             if (type === "count") {
                 chore.count = Math.max(0, chore.count + operation.delta);
-             } else if (type === "choreField") {
+                if (operation.delta > 0) chore.lastDoneAt = operation.timestamp;
+            } else if (type === "choreField") {
                 if (!["name", "price"].includes(operation.field)) throw new Error("不正な操作です。");
                 if (chore[operation.field] !== operation.expected) throw new Error("他の端末で項目が変更されました。最新の値を確認してください。");
                 chore[operation.field] = operation.value;
